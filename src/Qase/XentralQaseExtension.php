@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Xentral\LaravelTesting\Qase;
 
+use PHPUnit\Event\Subscriber;
 use PHPUnit\Runner\Extension\Extension;
 use PHPUnit\Runner\Extension\Facade;
 use PHPUnit\Runner\Extension\ParameterCollection;
@@ -33,7 +34,15 @@ class XentralQaseExtension implements Extension
 
         $reporter = CustomQaseReporter::getInstance($attributeParser, $coreReporter);
 
-        $facade->registerSubscribers(
+        $facade->registerSubscribers(...self::subscribers($reporter));
+    }
+
+    /**
+     * @return list<Subscriber>
+     */
+    private static function subscribers(CustomQaseReporter $reporter): array
+    {
+        return [
             new Events\TestConsideredRiskySubscriber($reporter),
             new Events\TestPreparedSubscriber($reporter),
             new Events\TestFinishedSubscriber($reporter),
@@ -42,11 +51,10 @@ class XentralQaseExtension implements Extension
             new Events\TestMarkedIncompleteSubscriber($reporter),
             new Events\TestSkippedSubscriber($reporter),
             new Events\TestWarningTriggeredSubscriber($reporter),
-            new Events\TestConsideredRiskySubscriber($reporter),
             new Events\TestPassedSubscriber($reporter),
             new Events\TestRunnerFinishedSubscriber($reporter),
             new Events\TestRunnerStartedSubscriber($reporter),
-        );
+        ];
     }
 
     private static function reportingIsEnabled(): bool

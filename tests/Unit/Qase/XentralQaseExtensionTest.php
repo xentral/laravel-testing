@@ -5,6 +5,11 @@ use PHPUnit\Runner\Extension\Extension;
 use PHPUnit\Runner\Extension\Facade;
 use PHPUnit\Runner\Extension\ParameterCollection;
 use PHPUnit\TextUI\Configuration\Registry;
+use Qase\PhpCommons\Loggers\Logger;
+use Qase\PhpCommons\Reporters\ReporterFactory;
+use Qase\PHPUnitReporter\Attributes\AttributeParser;
+use Qase\PHPUnitReporter\Attributes\AttributeReader;
+use Xentral\LaravelTesting\Qase\CustomQaseReporter;
 use Xentral\LaravelTesting\Qase\XentralQaseExtension;
 
 /*
@@ -38,3 +43,16 @@ it('registers no subscribers while Qase reporting is off', function () {
 it('registers its subscribers when Qase reporting is on', function () {
     bootstrapQaseExtensionWithMode('report');
 })->throws(EventFacadeIsSealedException::class);
+
+// A subscriber registered twice appends a risky test's message to its Qase result twice.
+it('registers each subscriber once', function () {
+    $reporter = CustomQaseReporter::getInstance(
+        new AttributeParser(new Logger, new AttributeReader),
+        ReporterFactory::create('phpunit/phpunit', 'qase/phpunit-reporter'),
+    );
+
+    $subscribers = (fn (): array => self::subscribers($reporter))->bindTo(null, XentralQaseExtension::class)();
+    $classes = array_map(fn (object $subscriber): string => $subscriber::class, $subscribers);
+
+    expect($classes)->toBe(array_values(array_unique($classes)));
+});
