@@ -215,6 +215,22 @@ reported to Qase.io when it is executed in `testops` mode.
 More information can be found in the Qase PHPUnit
 Reporter [qase/phpunit-reporter](https://github.com/qase-tms/qase-phpunit/blob/main/composer.json).
 
+### Parallel Coverage With Less Memory
+
+ParaTest merges the coverage of its workers with every test of every covered line. For a large suite that takes many times
+the memory of the tests themselves. `SlimCoverageRunner` keeps one test per covered line, which is all that Clover,
+Cobertura or a coverage percentage need:
+
+```bash
+COVERAGE_TESTS_FOR="app/Models/Invoice.php" vendor/bin/paratest \
+  --runner='\Xentral\LaravelTesting\ParaTest\SlimCoverageRunner' \
+  --coverage-clover clover.xml
+```
+
+`COVERAGE_TESTS_FOR` lists the files that keep all their tests, one path per line, for example the changed files that a
+mutation testing tool looks at. Set it to an empty string to shorten every file. While it is not set, nothing is
+shortened. The number of tests per line in a report is only complete for the listed files.
+
 ### Testing
 
 ```bash
